@@ -42,6 +42,7 @@ const DEV_ORIGINS = [
   'http://localhost:3000',
   'http://localhost:3001',
   'https://www.thezenithlearning.com',
+  'http://15.252.88.254:3000'
 ];
 
 const envOrigins = ENV.FRONTEND_URL.split(',').map(normalizeOrigin).filter(Boolean);
