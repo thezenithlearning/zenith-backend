@@ -24,6 +24,7 @@ import pyqRoutes from './modules/pyq/pyq.routes.js';
 import { trackRouter } from './modules/traffic/traffic.routes.js';
 import pageRoutes from './modules/pages/page.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
+import demoVideoRoutes from './modules/demoVideo/demoVideo.routes.js';
 
 
 const app: Application = express();
@@ -105,6 +106,7 @@ app.use('/api/v1/leads', leadRoutes);
 app.use('/api/v1/faqs', faqRoutes);
 app.use('/api/v1/advertisements', advertisementRoutes);
 app.use('/api/v1/quizzes', quizRoutes);
+app.use('/api/v1/demo-videos', demoVideoRoutes);
 app.use('/api/v1/pyqs', pyqRoutes);
 app.use('/api/v1/pages', pageRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);

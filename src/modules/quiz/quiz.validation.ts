@@ -113,6 +113,7 @@ const listBase = {
 };
 
 export const publicListSchema = z.object({
+  mode: z.enum(['practice', 'mock']).optional(),
   ...listBase,
   limit: z.coerce.number().int().min(1).max(100).default(24),
 });

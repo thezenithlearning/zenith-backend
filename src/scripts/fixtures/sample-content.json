@@ -1,0 +1,347 @@
+[
+  {
+    "key": "mathematics",
+    "category": "Mathematics",
+    "course": "Algebra and Functions Foundation",
+    "tag": "CBSE / IGCSE",
+    "description": "Build confidence with linear equations, quadratics, graphs and functions through guided practice.",
+    "lessons": [
+      "Rearrange equations by applying the same operation to both sides.",
+      "Solve 3x + 5 = 20: subtract 5, then divide by 3. The answer is x = 5.",
+      "Check your answer: 3(5) + 5 = 20. Substitution catches mistakes."
+    ],
+    "questions": [
+      [
+        "Solve 3x + 5 = 20.",
+        [
+          "3",
+          "5",
+          "8",
+          "15"
+        ],
+        1,
+        "Subtract 5 and divide by 3: x = 5."
+      ],
+      [
+        "What is the gradient of y = 2x + 7?",
+        [
+          "7",
+          "2",
+          "9",
+          "-2"
+        ],
+        1,
+        "In y = mx + c, m is the gradient."
+      ],
+      [
+        "Factorise x squared - 9.",
+        [
+          "(x - 3)(x + 3)",
+          "(x - 9)(x + 1)",
+          "(x - 3)(x - 3)",
+          "x(x - 9)"
+        ],
+        0,
+        "Use the difference of two squares."
+      ],
+      [
+        "If f(x) = x squared + 1, find f(3).",
+        [
+          "7",
+          "9",
+          "10",
+          "12"
+        ],
+        2,
+        "Substitute 3: 9 + 1 = 10."
+      ],
+      [
+        "A right triangle has legs 3 and 4. Find its hypotenuse.",
+        [
+          "5",
+          "6",
+          "7",
+          "8"
+        ],
+        0,
+        "Pythagoras gives the square root of 9 + 16 = 5."
+      ]
+    ]
+  },
+  {
+    "key": "physics",
+    "category": "Physics",
+    "course": "Mechanics and Motion Essentials",
+    "tag": "IB / IGCSE",
+    "description": "Understand forces, motion, energy and circuits with worked examples and practical problem-solving.",
+    "lessons": [
+      "Speed measures distance travelled per unit time.",
+      "A cyclist travels 120 metres in 20 seconds. Speed = 120 / 20 = 6 m/s.",
+      "Always check units before calculating. Convert minutes to seconds when needed."
+    ],
+    "questions": [
+      [
+        "A cyclist travels 120 m in 20 s. What is the average speed?",
+        [
+          "4 m/s",
+          "6 m/s",
+          "20 m/s",
+          "100 m/s"
+        ],
+        1,
+        "Average speed is distance divided by time."
+      ],
+      [
+        "What is the SI unit of force?",
+        [
+          "Joule",
+          "Watt",
+          "Newton",
+          "Volt"
+        ],
+        2,
+        "Force is measured in newtons."
+      ],
+      [
+        "A 2 kg object accelerates at 3 m/s squared. Find the resultant force.",
+        [
+          "1.5 N",
+          "5 N",
+          "6 N",
+          "9 N"
+        ],
+        2,
+        "Newton's second law: F = ma = 6 N."
+      ],
+      [
+        "Which quantity is a vector?",
+        [
+          "Speed",
+          "Mass",
+          "Temperature",
+          "Velocity"
+        ],
+        3,
+        "Velocity includes magnitude and direction."
+      ],
+      [
+        "A 6 V battery drives 2 A through a resistor. Find resistance.",
+        [
+          "3 ohms",
+          "4 ohms",
+          "8 ohms",
+          "12 ohms"
+        ],
+        0,
+        "Ohm's law gives R = V / I = 3 ohms."
+      ]
+    ]
+  },
+  {
+    "key": "chemistry",
+    "category": "Chemistry",
+    "course": "Atoms, Reactions and Acids",
+    "tag": "CBSE / JEE Foundation",
+    "description": "Explore atomic structure, chemical reactions and acid-base concepts with clear explanations and revision practice.",
+    "lessons": [
+      "An atom contains protons and neutrons in its nucleus, with electrons around it.",
+      "Atomic number counts protons. Carbon has atomic number 6, so it has 6 protons.",
+      "A neutral carbon atom also has 6 electrons. Ion formation changes electrons, not protons."
+    ],
+    "questions": [
+      [
+        "Which particle has a negative charge?",
+        [
+          "Proton",
+          "Neutron",
+          "Electron",
+          "Nucleus"
+        ],
+        2,
+        "Electrons carry negative charge."
+      ],
+      [
+        "What does atomic number count?",
+        [
+          "Neutrons",
+          "Protons",
+          "Protons plus neutrons",
+          "Electron shells"
+        ],
+        1,
+        "Atomic number equals the number of protons."
+      ],
+      [
+        "A solution with pH 3 is:",
+        [
+          "Acidic",
+          "Neutral",
+          "Alkaline",
+          "Always pure water"
+        ],
+        0,
+        "A pH below 7 is acidic in ordinary aqueous conditions."
+      ],
+      [
+        "Which formula represents water?",
+        [
+          "CO2",
+          "O2",
+          "H2O",
+          "NaCl"
+        ],
+        2,
+        "Water contains two hydrogen atoms and one oxygen atom."
+      ],
+      [
+        "Which gas is commonly released when an acid reacts with a carbonate?",
+        [
+          "Hydrogen",
+          "Oxygen",
+          "Nitrogen",
+          "Carbon dioxide"
+        ],
+        3,
+        "Acid-carbonate reactions produce salt, water and carbon dioxide."
+      ]
+    ]
+  },
+  {
+    "key": "biology",
+    "category": "Biology",
+    "course": "Cells and Human Biology",
+    "tag": "CBSE / NEET Foundation",
+    "description": "Learn cell structure, photosynthesis and human body systems through diagrams and focused recall exercises.",
+    "lessons": [
+      "Cells are the basic structural units of living organisms.",
+      "The nucleus contains genetic information. Mitochondria support aerobic respiration.",
+      "Plant cells also have a cell wall and may contain chloroplasts for photosynthesis."
+    ],
+    "questions": [
+      [
+        "Which organelle contains most genetic material in a human cell?",
+        [
+          "Nucleus",
+          "Cell membrane",
+          "Ribosome",
+          "Vacuole"
+        ],
+        0,
+        "Most human-cell DNA is in the nucleus."
+      ],
+      [
+        "Which gas do plants take in for photosynthesis?",
+        [
+          "Oxygen",
+          "Carbon dioxide",
+          "Helium",
+          "Nitrogen"
+        ],
+        1,
+        "Photosynthesis uses carbon dioxide and water."
+      ],
+      [
+        "Which organ pumps blood around the human body?",
+        [
+          "Liver",
+          "Lung",
+          "Heart",
+          "Kidney"
+        ],
+        2,
+        "The heart pumps blood through the circulatory system."
+      ],
+      [
+        "Where does most absorption of digested nutrients occur?",
+        [
+          "Stomach",
+          "Oesophagus",
+          "Small intestine",
+          "Large intestine"
+        ],
+        2,
+        "The small intestine has a large surface area for absorption."
+      ],
+      [
+        "Which structure is present in plant cells but not animal cells?",
+        [
+          "Cell membrane",
+          "Cytoplasm",
+          "Nucleus",
+          "Cell wall"
+        ],
+        3,
+        "Plant cells have a cellulose cell wall."
+      ]
+    ]
+  },
+  {
+    "key": "english",
+    "category": "English",
+    "course": "Reading and Grammar Workshop",
+    "tag": "SAT / School English",
+    "description": "Practise reading comprehension, sentence structure and clear writing with feedback on common mistakes.",
+    "lessons": [
+      "A complete sentence usually has a subject and a finite verb.",
+      "In 'The students practise daily', the plural subject agrees with 'practise'.",
+      "Compare 'The student practises daily'. Match the verb to the subject, not a nearby noun."
+    ],
+    "questions": [
+      [
+        "Choose the correct sentence.",
+        [
+          "She go to school.",
+          "She goes to school.",
+          "She going to school.",
+          "She gone to school."
+        ],
+        1,
+        "A third-person singular subject takes 'goes'."
+      ],
+      [
+        "Which word is a synonym of 'brief'?",
+        [
+          "Lengthy",
+          "Concise",
+          "Distant",
+          "Noisy"
+        ],
+        1,
+        "Concise means short and clear."
+      ],
+      [
+        "Which word is the adjective in 'The curious student asked a question'?",
+        [
+          "Student",
+          "Asked",
+          "Curious",
+          "Question"
+        ],
+        2,
+        "Curious describes the student."
+      ],
+      [
+        "Choose the correctly punctuated sentence.",
+        [
+          "Lets eat, Grandma.",
+          "Let's eat Grandma.",
+          "Let's eat, Grandma.",
+          "Lets eat Grandma."
+        ],
+        2,
+        "Let's needs an apostrophe, and direct address needs a comma."
+      ],
+      [
+        "What should support a claim in an analytical paragraph?",
+        [
+          "An unrelated anecdote",
+          "A repeated heading",
+          "Relevant evidence",
+          "Only a strong adjective"
+        ],
+        2,
+        "Relevant evidence explains and supports a claim."
+      ]
+    ]
+  }
+]

@@ -22,6 +22,7 @@ const CATEGORY_FIELDS = 'name slug';
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 interface ListParams {
+  mode?: 'practice' | 'mock';
   category?: string;
   search?: string;
   page: number;
@@ -48,6 +49,8 @@ const assertPublishable = (status: PublishStatus, questionCount: number): void =
 
 const buildFilter = async (params: ListParams, publicOnly: boolean) => {
   const and: Record<string, unknown>[] = [];
+  if (params.mode === 'practice') and.push({ durationMinutes: 0 });
+  if (params.mode === 'mock') and.push({ durationMinutes: { $gt: 0 } });
 
   if (publicOnly) and.push(liveFilter());
   else {
