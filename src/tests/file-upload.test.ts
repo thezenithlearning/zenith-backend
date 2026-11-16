@@ -39,6 +39,11 @@ const { managedUpload } = await import('../modules/file-upload/file.upload.js');
 const { removeTempFile } = await import('../utils/fileUpload.js');
 const { globalErrorHandler } = await import('../middlewares/error.middleware.js');
 const { generateAccessToken } = await import('../modules/auth/auth.jwt.js');
+const { User } = await import('../modules/auth/auth.model.js');
+const authUsers = new Map<string, 'admin' | 'user'>();
+mock.method(User, 'findById', (id: string) => ({
+  select: () => ({ lean: async () => authUsers.has(id) ? { _id: id, role: authUsers.get(id) } : null }),
+}));
 const { default: configuredApp } = await import('../app.js');
 
 type Session = InstanceType<typeof UploadSessionModel>;
@@ -158,8 +163,11 @@ app.post('/legacy', managedUpload.single('file'), async (req, res) => {
 });
 app.use(globalErrorHandler);
 
-const cookie = (userId = 'admin-one', role: 'admin' | 'user' = 'admin') =>
-  `accessToken=${generateAccessToken({ userId, role, sessionId: 'test-session' })}`;
+const cookie = (name = 'admin-one', role: 'admin' | 'user' = 'admin') => {
+  const userId = createHash('sha256').update(name).digest('hex').slice(0, 24);
+  authUsers.set(userId, role);
+  return `accessToken=${generateAccessToken({ userId, role, sessionId: 'test-session' })}`;
+};
 const start = (size = UPLOAD_PART_SIZE + 7, userId = 'admin-one') =>
   request(app)
     .post('/api/v1/files/uploads')

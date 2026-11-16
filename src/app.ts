@@ -42,7 +42,6 @@ const normalizeOrigin = (o: string) => o.trim().replace(/\/+$/, '');
 const DEV_ORIGINS = [
   'http://localhost:3000',
   'http://localhost:3001',
-  'https://www.thezenithlearning.com',
   'http://15.252.88.254:3000'
 ];
 
