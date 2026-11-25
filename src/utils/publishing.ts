@@ -4,7 +4,7 @@ import { AppError } from '../errors/AppError.js';
 import CourseCategoryModel from '../modules/courseCategory/courseCategory.model.js';
 
 /**
- * Shared publishing workflow for FAQ / Quiz / PYQ content.
+ * Shared publishing workflow for FAQ / PYQ content.
  *
  *  draft     – never public
  *  published – public immediately

@@ -74,8 +74,8 @@ test('all dashboard route guards allow current admins and reject ordinary users'
   // contact a database/storage provider in this regression suite.
   const modules = [
     'course/course.route', 'courseCategory/courseCategory.routes', 'blog/blog.route',
-    'blogCategory/blogCategory.routes', 'faq/faq.routes', 'quiz/quiz.routes',
-    'pyq/pyq.routes', 'pages/page.routes', 'programs/program.routes', 'lead/lead.routes',
+    'blogCategory/blogCategory.routes', 'faq/faq.routes',
+    'pyq/pyq.routes', 'mindMap/mindMap.routes','pages/page.routes', 'programs/program.routes', 'lead/lead.routes',
     'user/user.routes', 'advertisement/advertisement.routes', 'dashboard/dashboard.routes',
     'file-upload/file.routes', 'file-upload/file.multipart',
   ];

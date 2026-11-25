@@ -20,6 +20,7 @@
     "migrate:assets:prod": "node dist/scripts/migrateAssets.js",
     "typecheck": "tsc --noEmit",
     "test:auth": "tsx --test src/tests/auth.permissions.test.ts",
+    "test:resources": "tsx --test src/tests/resourceAccess.test.ts",
     "test:pages": "tsx --test src/tests/page.hierarchy.test.ts src/tests/page.sections.test.ts",
     "test:uploads": "tsx --test src/tests/file-upload.test.ts src/tests/storage.test.ts src/tests/asset.test.ts",
     "format": "prettier --write \"src/**/*.{ts,js,json,md}\"",

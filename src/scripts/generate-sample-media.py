@@ -1,28 +1,21 @@
-"""Generate original sample papers and silent, captioned lesson videos.
+"""Generate original sample practice papers (PDF).
 
-Run from the repository root after installing reportlab, Pillow and imageio-ffmpeg.
+Run from the repository root after installing reportlab.
 The committed media files allow seed:content to run without Python.
 """
 import json
 from pathlib import Path
-import subprocess
 import sys
 import textwrap
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / ".dist" / "seed-deps"))
-from PIL import Image, ImageDraw, ImageFont
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor
-import imageio_ffmpeg
 
 topics = json.loads((ROOT / "backend/src/scripts/fixtures/sample-content.json").read_text())
 out = ROOT / "frontend/public/sample-content"
 out.mkdir(parents=True, exist_ok=True)
-work = ROOT / ".dist/sample-media"
-work.mkdir(parents=True, exist_ok=True)
-font_path = "C:/Windows/Fonts/arial.ttf"
-bold_path = "C:/Windows/Fonts/arialbd.ttf"
 
 for topic in topics:
     key = topic["key"]
@@ -58,20 +51,4 @@ for topic in topics:
         pdf.drawString(40, 35, "Practice thoughtfully. Check your working. Review the answer guide.")
         pdf.showPage()
     pdf.save()
-    for i, lesson in enumerate(topic["lessons"]):
-        slide = Image.new("RGB", (1280, 720), "#0c1d4a")
-        draw = ImageDraw.Draw(slide)
-        draw.rounded_rectangle((70, 55, 1180, 65), radius=5, fill="#e8b53a")
-        draw.text((70, 100), "ZENITH LEARNING  /  SAMPLE MINI LESSON", font=ImageFont.truetype(bold_path, 22), fill="#e8b53a")
-        draw.text((70, 175), topic["category"], font=ImageFont.truetype(bold_path, 60), fill="white")
-        for n, line in enumerate(textwrap.wrap(lesson, 53)):
-            draw.text((70, 285 + n*52), line, font=ImageFont.truetype(font_path, 37), fill="#eaf0ff")
-        draw.text((70, 640), f"READ & LEARN  /  {i+1} OF 3  /  NO AUDIO", font=ImageFont.truetype(bold_path, 21), fill="#e8b53a")
-        slide.save(work / f"{key}-{i}.png")
-        if i == 0:
-            slide.save(out / f"{key}-poster.png")
-    # One frame per eight seconds, encoded at 24 fps for broad browser playback.
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-framerate", "1/8",
-        "-i", str(work / f"{key}-%d.png"), "-c:v", "libx264", "-r", "24", "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart", str(out / f"{key}-demo.mp4")], check=True)
-    print(f"Created {key}: 2-page paper, poster and 24-second video")
+    print(f"Created {key}: 2-page paper")

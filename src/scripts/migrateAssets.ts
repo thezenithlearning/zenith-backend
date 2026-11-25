@@ -28,7 +28,7 @@ import { resolveAssetUrl, stripAssetBase } from '../utils/asset.js';
 const APPLY = process.argv.includes('--apply');
 
 /** Collections whose documents embed uploaded files or file URLs. */
-const REFERENCING_COLLECTIONS = ['courses', 'blogs', 'programs', 'pyqs', 'advertisements'];
+const REFERENCING_COLLECTIONS = ['courses', 'blogs', 'programs', 'pyqs', 'mindmaps', 'advertisements'];
 
 const EXTENSION_MIME: Record<string, string> = {
   '.jpg': 'image/jpeg',

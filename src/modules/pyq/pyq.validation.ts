@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PUBLISH_STATUSES, publicLeadSchema, publishInputShape } from '../../utils/publishing.js';
+import { PUBLISH_STATUSES, publishInputShape } from '../../utils/publishing.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -65,8 +65,6 @@ export const statusSchema = z.object({
   publishAt: publishInputShape.publishAt,
 });
 
-export const accessSchema = publicLeadSchema;
-
 export const idParamSchema = z.object({ id: objectId });
 export const slugParamSchema = z.object({ slug: z.string().trim().toLowerCase().min(1).max(120) });
 export const bulkDeleteSchema = z.object({ ids: z.array(objectId).min(1).max(200) });
@@ -90,4 +88,4 @@ export const adminListSchema = z.object({
 
 export type CreatePyqInput = z.infer<typeof createPyqSchema>;
 export type UpdatePyqInput = z.infer<typeof updatePyqSchema>;
-export type AccessInput = z.infer<typeof accessSchema>;
+export type { ResourceAccessInput as AccessInput } from '../../utils/resourceAccess.js';

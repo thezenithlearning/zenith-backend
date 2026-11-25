@@ -1,0 +1,73 @@
+import type { Request, Response } from 'express';
+import * as service from './mindMap.service.js';
+import { parseResourceAccess } from '../../utils/resourceAccess.js';
+import {
+  adminListSchema,
+  bulkDeleteSchema,
+  createMindMapSchema,
+  idParamSchema,
+  publicListSchema,
+  slugParamSchema,
+  statusSchema,
+  updateMindMapSchema,
+} from './mindMap.validation.js';
+
+// Express 5 forwards rejected promises from async handlers to the error middleware.
+
+export const listPublic = async (req: Request, res: Response) => {
+  const result = await service.listPublicMindMaps(publicListSchema.parse(req.query));
+  res.json({ success: true, data: result.mindMaps, pagination: result.pagination });
+};
+
+export const getPublicBySlug = async (req: Request, res: Response) => {
+  const { slug } = slugParamSchema.parse(req.params);
+  res.json({ success: true, data: await service.getPublicMindMapBySlug(slug) });
+};
+
+export const access = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const data = await service.requestAccess(id, parseResourceAccess(req.body));
+  res.status(201).json({ success: true, message: 'Access granted', data });
+};
+
+export const listAdmin = async (req: Request, res: Response) => {
+  const result = await service.listAdminMindMaps(adminListSchema.parse(req.query));
+  res.json({ success: true, data: result.mindMaps, pagination: result.pagination, stats: result.stats });
+};
+
+export const getAdminById = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  res.json({ success: true, data: await service.getAdminMindMap(id) });
+};
+
+export const create = async (req: Request, res: Response) => {
+  const data = await service.createMindMap(createMindMapSchema.parse(req.body), req.file);
+  res.status(201).json({ success: true, message: 'Mind map created successfully', data });
+};
+
+export const update = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const data = await service.updateMindMap(id, updateMindMapSchema.parse(req.body), req.file);
+  res.json({ success: true, message: 'Mind map updated successfully', data });
+};
+
+export const updateStatus = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const data = await service.updateMindMapStatus(id, statusSchema.parse(req.body));
+  res.json({ success: true, message: 'Mind map status updated', data });
+};
+
+export const remove = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  await service.deleteMindMap(id);
+  res.json({ success: true, message: 'Mind map deleted successfully' });
+};
+
+export const bulkRemove = async (req: Request, res: Response) => {
+  const { ids } = bulkDeleteSchema.parse(req.body);
+  res.json({
+    success: true,
+    message: 'Mind maps deleted successfully',
+    data: await service.bulkDeleteMindMaps(ids),
+  });
+};

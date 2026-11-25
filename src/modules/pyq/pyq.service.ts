@@ -1,6 +1,6 @@
 import { Pyq } from './pyq.model.js';
 import type { AccessInput, CreatePyqInput, UpdatePyqInput } from './pyq.validation.js';
-import { createLead } from '../lead/lead.service.js';
+import { resolveResourceAccess } from '../../utils/resourceAccess.js';
 import { AppError } from '../../errors/AppError.js';
 import { deleteFile, uploadFile } from '../../utils/fileUpload.js';
 import { logger } from '../../config/logger.js';
@@ -113,27 +113,25 @@ export const getPublicPyqBySlug = async (slug: string) => {
   return pyq;
 };
 
-/** Captures the lead, then releases the PDF location. */
+/** Captures the lead (or checks the visitor's resource pass), then releases the PDF location. */
 export const requestAccess = async (id: string, input: AccessInput) => {
   const pyq = await Pyq.findOne({ _id: id, ...liveFilter() }).populate<{
     category: { name: string };
   }>('category', CATEGORY_FIELDS);
   if (!pyq) throw notFound('PYQ');
 
-  const lead = await createLead({
-    name: input.name,
-    email: input.email,
-    phone: input.phone,
+  const { leadId, accessToken } = await resolveResourceAccess(input, {
     course: pyq.category.name,
     source: 'pyq',
     pagePath: `/pyqs/${pyq.slug}`,
-    pageTitle: `PYQ: ${pyq.title}`.slice(0, 290),
+    pageTitle: `PYQ: ${pyq.title}`,
   });
 
   await Pyq.updateOne({ _id: pyq._id }, { $inc: { accessCount: 1 } });
 
   return {
-    leadId: lead._id,
+    leadId,
+    accessToken,
     title: pyq.title,
     file: {
       url: pyq.pdf.url,

@@ -19,12 +19,11 @@ import courseCategoryRoutes from './modules/courseCategory/courseCategory.routes
 import leadRoutes from './modules/lead/lead.routes.js';
 import faqRoutes from './modules/faq/faq.routes.js';
 import advertisementRoutes from './modules/advertisement/advertisement.routes.js';
-import quizRoutes from './modules/quiz/quiz.routes.js';
 import pyqRoutes from './modules/pyq/pyq.routes.js';
+import mindMapRoutes from './modules/mindMap/mindMap.routes.js';
 import { trackRouter } from './modules/traffic/traffic.routes.js';
 import pageRoutes from './modules/pages/page.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
-import demoVideoRoutes from './modules/demoVideo/demoVideo.routes.js';
 
 
 const app: Application = express();
@@ -105,9 +104,8 @@ app.use('/api/v1/coursecategory', courseCategoryRoutes);
 app.use('/api/v1/leads', leadRoutes);
 app.use('/api/v1/faqs', faqRoutes);
 app.use('/api/v1/advertisements', advertisementRoutes);
-app.use('/api/v1/quizzes', quizRoutes);
-app.use('/api/v1/demo-videos', demoVideoRoutes);
 app.use('/api/v1/pyqs', pyqRoutes);
+app.use('/api/v1/mind-maps', mindMapRoutes);
 app.use('/api/v1/pages', pageRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/track', trackRouter);

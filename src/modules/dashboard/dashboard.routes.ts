@@ -6,7 +6,6 @@ import Blog from '../blog/blog.model.js';
 import { Lead } from '../lead/lead.model.js';
 import { Faq } from '../faq/faq.model.js';
 import { Pyq } from '../pyq/pyq.model.js';
-import { Quiz } from '../quiz/quiz.model.js';
 import { AssetModel } from '../asset/asset.model.js';
 import { getTrafficStats } from '../traffic/traffic.routes.js';
 
@@ -57,10 +56,10 @@ router.get('/stats', protect, authorize('admin'), async (_req: Request, res: Res
 
     const [
       userTotal, userVerified,
-      courseStatus, blogStatus, leadStatus, qnaStatus, pyqStatus, quizStatus,
-      pyqSize, quizAgg, assetAgg, assetTypes,
+      courseStatus, blogStatus, leadStatus, qnaStatus, pyqStatus,
+      pyqSize, assetAgg, assetTypes,
       leadsDaily,
-      mCourse, mBlog, mPyq, mQuiz, mQna,
+      mCourse, mBlog, mPyq, mQna,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ isVerified: true }),
@@ -69,16 +68,13 @@ router.get('/stats', protect, authorize('admin'), async (_req: Request, res: Res
       countBy(Lead, 'status'),
       countBy(Faq, 'status', { scope: 'qna' }),
       countBy(Pyq, 'status'),
-      countBy(Quiz, 'status'),
       Pyq.aggregate([{ $group: { _id: null, bytes: { $sum: '$pdf.size' }, accesses: { $sum: '$accessCount' } } }]),
-      Quiz.aggregate([{ $group: { _id: null, questions: { $sum: '$questionCount' }, attempts: { $sum: '$attemptCount' } } }]),
       AssetModel.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' }, files: { $sum: 1 } } }]),
       AssetModel.aggregate([{ $group: { _id: '$assetType', bytes: { $sum: '$size' }, files: { $sum: 1 } } }]),
       dailySeries(Lead, since30, 30),
       monthlySeries(Course, since6m),
       monthlySeries(Blog, since6m),
       monthlySeries(Pyq, since6m),
-      monthlySeries(Quiz, since6m),
       monthlySeries(Faq, since6m),
     ]);
 
@@ -91,7 +87,6 @@ router.get('/stats', protect, authorize('admin'), async (_req: Request, res: Res
       courses: mCourse[m] ?? 0,
       blogs: mBlog[m] ?? 0,
       pdfs: mPyq[m] ?? 0,
-      mcqs: mQuiz[m] ?? 0,
       qna: mQna[m] ?? 0,
     }));
 
@@ -113,10 +108,6 @@ router.get('/stats', protect, authorize('admin'), async (_req: Request, res: Res
         pdfs: {
           total: sum(pyqStatus), published: pyqStatus.published ?? 0, draft: pyqStatus.draft ?? 0, scheduled: pyqStatus.scheduled ?? 0,
           bytes: pyqSize[0]?.bytes ?? 0, accesses: pyqSize[0]?.accesses ?? 0,
-        },
-        mcqs: {
-          total: sum(quizStatus), published: quizStatus.published ?? 0, draft: quizStatus.draft ?? 0, scheduled: quizStatus.scheduled ?? 0,
-          questions: quizAgg[0]?.questions ?? 0, attempts: quizAgg[0]?.attempts ?? 0,
         },
         storage: {
           files: assetAgg[0]?.files ?? 0,

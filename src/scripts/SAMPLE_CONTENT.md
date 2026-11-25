@@ -7,10 +7,9 @@ Run commands from `backend/`.
 - `npm run seed:verify`: confirm all expected sample identities exist.
 - `npm run test:sample-content`: read-only checks against the public Express routes using the configured database.
 
-The seed creates five courses, five blog posts, five general FAQs, five subject Q&As,
-five untimed MCQ sets, five timed mock tests, five practice-paper downloads and five demo videos.
-Each quiz contains five questions with answer explanations. Five subject categories and
-one blog category are reused if present or inserted if absent.
+The seed creates five courses, five blog posts, five general FAQs, five subject Q&As
+and five practice-paper downloads. Five subject categories and one blog category are
+reused if present or inserted if absent.
 
 Stable IDs and insert-only upserts make reruns safe. Existing records, including edited
 sample records, are never replaced. There is no reset or delete command.
@@ -19,7 +18,7 @@ than transactional; a failed run can be safely rerun to insert the remaining rec
 
 Media lives in `frontend/public/sample-content/`; course/blog illustrations reuse
 `frontend/public/courses/`. Original practice papers are marked as samples, not official
-past papers. Videos are 24-second silent teaching slides with database-stored transcripts.
+past papers.
 
 `SEED_ASSET_ORIGIN` defaults to `http://localhost:3000`. Set it to the origin serving the
 frontend before seeding another environment. URLs are stored as absolute URLs to avoid
@@ -27,11 +26,9 @@ the upload CDN rewriting local fixture paths. Deploy the public assets alongside
 Because existing sample records are preserved, changing this setting on a rerun does not
 rewrite their URLs; use the content dashboard or an explicit migration to change existing URLs.
 
-To regenerate media from the repository root, install `reportlab`, `Pillow`, and
-`imageio-ffmpeg`, then run `python backend/src/scripts/generate-sample-media.py`.
-The fixture JSON is the shared source of questions for PDFs and database quizzes.
-The media generator uses Arial from Windows Fonts.
+To regenerate the practice papers from the repository root, install `reportlab`, then run
+`python backend/src/scripts/generate-sample-media.py`. The fixture JSON is the source of
+questions for the PDFs, blog posts and Q&As.
 
 Start both apps for local testing: `npm run dev` in backend and frontend. Point the
-frontend's `NEXT_PUBLIC_API_URL` to that running backend. The new public destinations are
-`/mcqs` and `/demo-videos`; timed tests remain at `/classwise-flash-card`.
+frontend's `NEXT_PUBLIC_API_URL` to that running backend.

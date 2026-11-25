@@ -24,10 +24,11 @@ const pdfUpload = multer({
   },
 }).single('pdf');
 
-// Access requests create leads – throttle to blunt scripted spam.
+// Access requests create leads – throttle to blunt scripted spam. Visitors with
+// a resource pass open several files in a row, hence the higher ceiling.
 const accessLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
-  max: 30,
+  max: 60,
   standardHeaders: true,
   legacyHeaders: false,
   handler: (_req, res) => {

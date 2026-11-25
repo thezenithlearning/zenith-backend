@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import * as service from './pyq.service.js';
+import { parseResourceAccess } from '../../utils/resourceAccess.js';
 import {
-  accessSchema,
   adminListSchema,
   bulkDeleteSchema,
   createPyqSchema,
@@ -26,7 +26,7 @@ export const getPublicBySlug = async (req: Request, res: Response) => {
 
 export const access = async (req: Request, res: Response) => {
   const { id } = idParamSchema.parse(req.params);
-  const data = await service.requestAccess(id, accessSchema.parse(req.body));
+  const data = await service.requestAccess(id, parseResourceAccess(req.body));
   res.status(201).json({ success: true, message: 'Access granted', data });
 };
 

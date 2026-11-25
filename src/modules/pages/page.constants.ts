@@ -54,6 +54,7 @@ export const RESERVED_ROOT_SLUGS: ReadonlySet<string> = new Set([
   'faqs',
   'free-resourses',
   'lead',
+  'mind-maps',
   'mock-tests',
   'privacy-policy',
   'profile',

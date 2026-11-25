@@ -8,9 +8,7 @@ import CourseCategory from '../modules/courseCategory/courseCategory.model.js';
 import BlogCategory from '../modules/blogCategory/blogCategory.model.js';
 import Blog from '../modules/blog/blog.model.js';
 import { Faq } from '../modules/faq/faq.model.js';
-import { Quiz } from '../modules/quiz/quiz.model.js';
 import { Pyq } from '../modules/pyq/pyq.model.js';
-import { DemoVideo } from '../modules/demoVideo/demoVideo.model.js';
 
 interface Topic {
   key: string; category: string; course: string; tag: string; description: string;
@@ -56,13 +54,6 @@ try {
     const blogCategory = write || verify ? await BlogCategory.findOne({ slug: 'study-guides' }).lean() : null;
     if (i === 0 && !blogCategory) entries.push({ model: BlogCategory, data: { _id: sampleId('blog-category'), name: 'Study Guides', slug: 'study-guides' } });
     const banner = await fileAsset('courses/' + picture(topic.key) + '.svg', 'image/svg+xml');
-    const questions = topic.questions.map(([text, options, correct, explanation], n) => ({
-      _id: sampleId(topic.key + '-question-' + n), text, type: 'single', marks: 1, negativeMarks: 0, explanation,
-      options: options.map((text, j) => ({ _id: sampleId(topic.key + '-option-' + n + '-' + j), text, isCorrect: j === correct })),
-    }));
-    for (const q of questions) {
-      if (q.options.filter(o => o.isCorrect).length !== 1) throw new Error('Invalid sample answer key');
-    }
     entries.push({ model: Course, data: {
       _id: sampleId('course-' + topic.key), title: topic.course + ' (Sample)', slug: 'sample-' + topic.key + '-foundation',
       category: topic.key, subCategory: topic.tag, shortDescription: topic.description,
@@ -88,37 +79,20 @@ try {
     } });
     const generalFaqs = [
       ['How do I choose a sample course?', 'Open Courses, browse by subject and read the curriculum. Use the enquiry button to discuss your learning goals.'],
-      ['Can I practise with free MCQs?', 'Yes. Open MCQ Practice in Free Resources and choose a subject. The sample sets are untimed.'],
-      ['How do the sample mock tests work?', 'Choose a timed test, answer the questions and submit through the existing result form to see your score and explanations.'],
-      ['What is included in the demo videos?', 'The sample mini lessons contain three readable teaching slides. They are silent videos with a transcript below each player.'],
+      ['Where can I find practice papers?', 'Open PYQs in Free Resources and choose a subject. Each paper comes with an answer guide.'],
+      ['Where can I ask a subject question?', 'Browse QnA in Free Resources for answers to common subject questions, or contact our team.'],
+      ['How do I talk to the Zenith team?', 'Use the Contact Us page or the enquiry button on any course to share your goals.'],
       ['Are the sample papers official past papers?', 'No. The seeded papers contain original practice questions and answer guides. They are clearly labelled as samples, not official previous-year papers.'],
     ];
     entries.push({ model: Faq, data: { _id: sampleId('faq-' + topic.key), scope: 'general',
       question: generalFaqs[i][0], answer: generalFaqs[i][1], sortOrder: 100 + i, ...published } });
     entries.push({ model: Faq, data: { _id: sampleId('qna-' + topic.key), scope: 'qna', category: categoryId,
       question: topic.questions[0][0], answer: topic.questions[0][3], sortOrder: i, ...published } });
-    for (const mode of ['practice', 'mock']) entries.push({ model: Quiz, data: {
-      _id: sampleId(mode + '-' + topic.key), title: topic.category + (mode === 'mock' ? ' Mock Test' : ' MCQ Practice') + ' (Sample)',
-      slug: 'sample-' + topic.key + '-' + mode, category: categoryId, seriesName: 'Sample Foundation Series',
-      description: 'Five original ' + topic.category.toLowerCase() + ' questions with worked explanations.',
-      instructions: 'Choose one answer per question. Each correct answer earns one mark. There is no negative marking.',
-      durationMinutes: mode === 'mock' ? 10 : 0, defaultMarks: 1, defaultNegativeMarks: 0,
-      passPercentage: 60, showAnswers: true, questions, questionCount: questions.length, totalMarks: questions.length, ...published,
-    } });
     entries.push({ model: Pyq, data: {
       _id: sampleId('pyq-' + topic.key), title: topic.category + ' Sample Practice Paper', slug: 'sample-' + topic.key + '-practice-paper',
       category: categoryId, description: 'Original sample questions with an answer guide. Demonstration material, not an official previous-year paper.',
       examName: 'Foundation Practice (Sample)', year: 2026, keywords: [topic.key, 'sample'],
       pdf: { ...await fileAsset('sample-content/' + topic.key + '-practice.pdf', 'application/pdf'), pages: 2 }, ...published,
-    } });
-    await stat(path.join(publicRoot, 'sample-content', topic.key + '-demo.mp4'));
-    await stat(path.join(publicRoot, 'sample-content', topic.key + '-poster.png'));
-    entries.push({ model: DemoVideo, data: {
-      _id: sampleId('video-' + topic.key), title: topic.category + ': A First Step',
-      slug: 'sample-' + topic.key + '-mini-lesson', category: categoryId,
-      description: 'A short, silent sample lesson. Read the three teaching slides at your own pace.',
-      videoUrl: url('sample-content/' + topic.key + '-demo.mp4'), posterUrl: url('sample-content/' + topic.key + '-poster.png'),
-      durationSeconds: 24, transcript: topic.lessons.join('\n\n'), ...published,
     } });
   }
   // Validate the complete batch and local media BEFORE any database mutation.
@@ -137,7 +111,7 @@ try {
     if (verify && !(await model.exists({ _id: data._id }))) throw new Error('Missing seeded ' + model.modelName);
   }
   console.log(JSON.stringify({ mode: write ? 'write' : verify ? 'verify' : 'validate', documents: validated.length, inserted,
-    content: { courses: 5, blogs: 5, generalFaqs: 5, qna: 5, mcqSets: 5, mockTests: 5, papers: 5, demoVideos: 5 } }, null, 2));
+    content: { courses: 5, blogs: 5, generalFaqs: 5, qna: 5, papers: 5 } }, null, 2));
 } catch (error) {
   // Do not print connection strings or credentials from driver errors.
   console.error('Sample content operation failed:', error instanceof mongoose.Error.ValidationError ? error.message : (error as Error).name);
