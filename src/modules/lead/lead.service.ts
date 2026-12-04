@@ -1,5 +1,6 @@
 // modules/lead/lead.service.ts
 import { Lead } from './lead.model.js';
+import { appendLeadToSheet } from './leadSheet.js';
 import type { CreateLeadInput, UpdateLeadInput, QueryLeadInput } from './lead.validation.js';
 import { AppError, ErrorCode } from '../../errors/AppError.js';
 import mongoose from 'mongoose';
@@ -15,6 +16,9 @@ export const createLead = async (
     status: 'new',
     createdBy: createdBy ? new mongoose.Types.ObjectId(createdBy) : undefined,
   });
+  // Copy to the Google Sheet in the background so the form responds at once;
+  // appendLeadToSheet logs its own failures and never throws.
+  void appendLeadToSheet(lead);
   return lead;
 };
 
@@ -63,6 +67,90 @@ export const getLeads = async (query: QueryLeadInput) => {
       totalPages: Math.ceil(total / limit),
     },
   };
+};
+
+// ─── Export every lead as CSV ─────────────────────────────────────────────────
+// Admin download of the whole collection, newest first, with every field.
+
+const EXPORT_COLUMNS = [
+  'Lead ID',
+  'Created at (IST)',
+  'Updated at (IST)',
+  'Name',
+  'Email',
+  'Phone',
+  'Course',
+  'Message',
+  'Source',
+  'Page path',
+  'Page title',
+  'Status',
+  'Created by',
+  'Updated by',
+] as const;
+
+/** "2026-12-04 16:00:00" in India time: sorts correctly and spreadsheets read it as a date. */
+const istDateTime = (value?: Date | string | null): string => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date).map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+};
+
+/**
+ * One CSV cell. Always quoted (commas and line breaks in messages stay in one
+ * cell). Text a spreadsheet would run as a formula (starting = + - @) gets a
+ * leading apostrophe, except plain phone numbers like "+91 98765 43210".
+ */
+const csvCell = (value: unknown): string => {
+  let text = value == null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text) && !/^\+?[\d\s()-]+$/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+};
+
+const userLabel = (user: unknown): string => {
+  if (!user || typeof user !== 'object') return '';
+  const { name, email } = user as { name?: string; email?: string };
+  return [name, email && `<${email}>`].filter(Boolean).join(' ');
+};
+
+export const exportLeadsCsv = async (): Promise<{ csv: string; count: number }> => {
+  const leads = await Lead.find({})
+    .sort({ createdAt: -1 })
+    .populate('createdBy', 'name email')
+    .populate('updatedBy', 'name email')
+    .lean();
+
+  const rows = leads.map((lead) =>
+    [
+      String(lead._id),
+      istDateTime(lead.createdAt),
+      istDateTime(lead.updatedAt),
+      lead.name,
+      lead.email,
+      lead.phone,
+      lead.course,
+      lead.message,
+      lead.source,
+      lead.pagePath,
+      lead.pageTitle,
+      lead.status,
+      userLabel(lead.createdBy),
+      userLabel(lead.updatedBy),
+    ].map(csvCell).join(','),
+  );
+
+  const header = EXPORT_COLUMNS.map(csvCell).join(',');
+  // CRLF line endings: what Excel expects for CSV.
+  return { csv: [header, ...rows].join('\r\n') + '\r\n', count: leads.length };
 };
 
 // ─── Get a single lead by ID ──────────────────────────────────────────────────

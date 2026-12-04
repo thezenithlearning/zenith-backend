@@ -33,6 +33,14 @@ router.get(
   leadController.getLeadStatsController,
 );
 
+// Must stay above '/:id', or "export" would be read as a lead ID.
+router.get(
+  '/export',
+  protect,
+  authorize('admin'),
+  leadController.exportLeadsController,
+);
+
 router.get(
   '/:id',
   protect,

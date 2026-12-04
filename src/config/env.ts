@@ -83,6 +83,18 @@ const rawEnvSchema = z
     ADMIN_EMAIL: z.string().email().optional(),
     ADMIN_PASSWORD: z.string().optional(),
 
+    /*
+     * Google Sheet copy of every new lead (optional). The URL is the Apps Script
+     * web app deployed from the leads sheet (see docs/GOOGLE_SHEET_LEADS.md);
+     * the secret must match SECRET in that script. Leave the URL empty to turn
+     * the sheet copy off; leads are still saved to the dashboard.
+     */
+    GOOGLE_SHEET_WEBHOOK_URL: z.preprocess(
+      (value) => (typeof value === 'string' ? value.trim() || undefined : value),
+      z.string().url('GOOGLE_SHEET_WEBHOOK_URL must be a valid URL').optional(),
+    ),
+    GOOGLE_SHEET_WEBHOOK_SECRET: optionalTrimmedString,
+
     // Legacy in-memory upload helper; the file manager has its own 1 GB limit.
     MAX_VIDEO_UPLOAD_MB: z.coerce.number().int().positive().optional(),
   })

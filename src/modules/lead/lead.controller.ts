@@ -43,6 +43,31 @@ export const getLeadsController = async (
   }
 };
 
+// ─── Export All Leads as CSV (admin only) ─────────────────────────────────────
+export const exportLeadsController = async (
+  _req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const { csv, count } = await leadService.exportLeadsCsv();
+    const date = new Date().toISOString().slice(0, 10);
+
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="zenith-leads-${date}.csv"`,
+        'Cache-Control': 'no-store',
+        'X-Lead-Count': String(count),
+      })
+      // BOM so Excel opens the file as UTF-8 (names, ₹, ’ etc. stay intact).
+      .send('﻿' + csv);
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ─── Get Single Lead (admin only) ─────────────────────────────────────────────
 export const getLeadByIdController = async (
   req: AuthRequest,
