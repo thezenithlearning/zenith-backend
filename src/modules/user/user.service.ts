@@ -2,6 +2,7 @@
 import { User } from '../auth/auth.model.js';
 import { CreateUserInput, UpdateUserInput, UserQueryInput } from './user.validation.js';
 import bcrypt from 'bcrypt';
+import { AppError, ErrorCode } from '../../errors/AppError.js';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -10,7 +11,7 @@ export class UserService {
   async createUser(data: CreateUserInput) {
     const existingUser = await User.findOne({ email: data.email });
     if (existingUser) {
-      throw new Error('User with this email already exists');
+      throw new AppError('A user with this email already exists', 409, ErrorCode.USER_EXISTS);
     }
 
     // Hash the password if it exists
@@ -73,7 +74,7 @@ export class UserService {
   async getUserById(id: string) {
     const user = await User.findById(id).select('-password').lean();
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
     return user;
   }
@@ -82,7 +83,7 @@ export class UserService {
   async getUserByEmail(email: string) {
     const user = await User.findOne({ email }).select('-password').lean();
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
     return user;
   }
@@ -96,7 +97,7 @@ export class UserService {
         _id: { $ne: id },
       });
       if (existingUser) {
-        throw new Error('Email already in use');
+        throw new AppError('This email is already used by another user', 409, ErrorCode.USER_EXISTS);
       }
     }
 
@@ -117,7 +118,7 @@ export class UserService {
       .lean();
 
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
     return user;
   }
@@ -126,7 +127,7 @@ export class UserService {
   async deleteUser(id: string) {
     const user = await User.findByIdAndDelete(id);
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
     return { message: 'User deleted successfully', id };
   }
@@ -135,7 +136,7 @@ export class UserService {
   async updateLoginAttempts(email: string, success: boolean) {
     const user = await User.findOne({ email });
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
 
     if (success) {
@@ -159,7 +160,7 @@ export class UserService {
   async isUserLocked(email: string): Promise<boolean> {
     const user = await User.findOne({ email });
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
 
     if (user.lockedUntil && user.lockedUntil > new Date()) {
@@ -180,7 +181,7 @@ export class UserService {
   async toggleVerification(id: string) {
     const user = await User.findById(id);
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('User not found', 404, ErrorCode.USER_NOT_FOUND);
     }
 
     user.isVerified = !user.isVerified;

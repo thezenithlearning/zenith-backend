@@ -1,6 +1,7 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 import type { IUploadedFile } from '../../types/uploaded-file.type.js';
 import { publishSchemaFields, type PublishStatus } from '../../utils/publishing.js';
+import { ResourceAttachmentSchema, type IResourceAttachment } from '../../utils/resourceAttachments.js';
 
 export interface IPyq extends Document {
   title: string;
@@ -10,6 +11,8 @@ export interface IPyq extends Document {
   examName: string;
   year?: number;
   pdf: IUploadedFile;
+  /** Extra files: answer sheet, mark scheme, solutions… */
+  attachments: IResourceAttachment[];
   keywords: string[];
   seoTitle: string;
   seoDescription: string;
@@ -50,6 +53,7 @@ const PyqSchema = new Schema<IPyq>(
     examName: { type: String, default: '', trim: true, maxlength: 150 },
     year: { type: Number, min: 1950, max: 2100 },
     pdf: { type: PdfSchema, required: true },
+    attachments: { type: [ResourceAttachmentSchema], default: [] },
     keywords: { type: [String], default: [] },
     seoTitle: { type: String, default: '', trim: true, maxlength: 200 },
     seoDescription: { type: String, default: '', trim: true, maxlength: 400 },

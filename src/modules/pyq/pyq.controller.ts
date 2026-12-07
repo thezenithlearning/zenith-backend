@@ -40,14 +40,22 @@ export const getAdminById = async (req: Request, res: Response) => {
   res.json({ success: true, data: await service.getAdminPyq(id) });
 };
 
+/** Files from multer `.fields()`: the main `pdf` and any `attachments`. */
+const uploads = (req: Request) => {
+  const files = (req.files ?? {}) as Record<string, Express.Multer.File[] | undefined>;
+  return { pdf: files.pdf?.[0], attachments: files.attachments ?? [] };
+};
+
 export const create = async (req: Request, res: Response) => {
-  const data = await service.createPyq(createPyqSchema.parse(req.body), req.file);
+  const { pdf, attachments } = uploads(req);
+  const data = await service.createPyq(createPyqSchema.parse(req.body), pdf, attachments);
   res.status(201).json({ success: true, message: 'PYQ created successfully', data });
 };
 
 export const update = async (req: Request, res: Response) => {
   const { id } = idParamSchema.parse(req.params);
-  const data = await service.updatePyq(id, updatePyqSchema.parse(req.body), req.file);
+  const { pdf, attachments } = uploads(req);
+  const data = await service.updatePyq(id, updatePyqSchema.parse(req.body), pdf, attachments);
   res.json({ success: true, message: 'PYQ updated successfully', data });
 };
 

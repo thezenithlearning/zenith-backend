@@ -5,6 +5,11 @@ import { AppError } from '../../errors/AppError.js';
 import { deleteFile, uploadFile } from '../../utils/fileUpload.js';
 import { logger } from '../../config/logger.js';
 import {
+  ATTACHMENT_PUBLIC_FIELDS,
+  applyAttachmentChanges,
+  toAttachmentAccess,
+} from '../../utils/resourceAttachments.js';
+import {
   assertCategoryExists,
   escapeRegex,
   liveFilter,
@@ -32,8 +37,13 @@ interface ListParams {
 
 // Public payloads never expose the file location – it is only released by
 // `requestAccess` after the visitor has filled the lead form.
-const PUBLIC_SELECT =
-  'title slug description category topic keywords seoTitle seoDescription accessCount publishedAt publishAt createdAt file.size file.mimeType file.extension file.pages file.width file.height';
+const PUBLIC_SELECT = `title slug description category topic keywords seoTitle seoDescription accessCount publishedAt publishAt createdAt file.size file.mimeType file.extension file.pages file.width file.height ${ATTACHMENT_PUBLIC_FIELDS}`;
+
+/** Every stored file of a mind map: the map and its additional files. */
+const storageKeysOf = (m: { file?: { storageKey?: string }; attachments?: { file?: { storageKey?: string } }[] }) =>
+  [m.file?.storageKey, ...(m.attachments ?? []).map((a) => a.file?.storageKey)].filter(
+    (key): key is string => Boolean(key),
+  );
 
 /** Accepted mind map formats, checked by magic bytes rather than the client-sent type. */
 const sniff = (buffer?: Buffer): string | null => {
@@ -148,6 +158,7 @@ export const requestAccess = async (id: string, input: AccessInput) => {
       mimeType: mindMap.file.mimeType,
       size: mindMap.file.size,
     },
+    attachments: toAttachmentAccess(mindMap.attachments),
   };
 };
 
@@ -187,51 +198,83 @@ export const getAdminMindMap = async (id: string) => {
   return withPublishView(mindMap);
 };
 
-export const createMindMap = async (input: CreateMindMapInput, file?: Express.Multer.File) => {
+export const createMindMap = async (
+  input: CreateMindMapInput,
+  file?: Express.Multer.File,
+  attachmentFiles: Express.Multer.File[] = [],
+) => {
   if (!file) throw new AppError('Upload the mind map file', 400, 'VALIDATION_ERROR');
   assertMindMapFile(file);
   await assertCategoryExists(input.category);
 
-  const { status, publishAt, slug, ...rest } = input;
+  const { status, publishAt, slug, attachmentLabels, attachmentsKeep, ...rest } = input;
   const publishing = resolvePublishing({ status, publishAt });
   const finalSlug = await resolveSlug(slug, rest.title);
 
-  const stored = await uploadFile(file, UPLOAD_FOLDER, rest.title);
+  // Everything uploaded during this request, removed again if anything fails.
+  const uploadedKeys: string[] = [];
   try {
-    const mindMap = await MindMap.create({ ...rest, slug: finalSlug, file: stored, ...publishing });
+    const stored = await uploadFile(file, UPLOAD_FOLDER, rest.title);
+    uploadedKeys.push(stored.storageKey);
+    const { attachments = [] } = await applyAttachmentChanges({
+      existing: [],
+      input: { attachmentLabels, attachmentsKeep },
+      newFiles: attachmentFiles,
+      folder: UPLOAD_FOLDER,
+      resourceTitle: rest.title,
+      uploadedKeys,
+    });
+    const mindMap = await MindMap.create({ ...rest, slug: finalSlug, file: stored, attachments, ...publishing });
     return await getAdminMindMap(String(mindMap._id));
   } catch (error) {
-    await cleanupKey(stored.storageKey);
+    await Promise.all(uploadedKeys.map(cleanupKey));
     throw error;
   }
 };
 
-export const updateMindMap = async (id: string, input: UpdateMindMapInput, file?: Express.Multer.File) => {
+export const updateMindMap = async (
+  id: string,
+  input: UpdateMindMapInput,
+  file?: Express.Multer.File,
+  attachmentFiles: Express.Multer.File[] = [],
+) => {
   const mindMap = await MindMap.findById(id);
   if (!mindMap) throw notFound('Mind map');
   if (input.category) await assertCategoryExists(input.category);
   if (file) assertMindMapFile(file);
 
-  const { status, publishAt, slug, ...rest } = input;
+  const { status, publishAt, slug, attachmentLabels, attachmentsKeep, ...rest } = input;
   if (slug && slug !== mindMap.slug) mindMap.slug = await resolveSlug(slug, mindMap.title, id);
   mindMap.set(rest);
   if (status) mindMap.set(resolvePublishing({ status, publishAt }, mindMap.toObject()));
 
   const oldKey = mindMap.file.storageKey;
-  let newKey: string | undefined;
-  if (file) {
-    const stored = await uploadFile(file, UPLOAD_FOLDER, mindMap.title);
-    newKey = stored.storageKey;
-    mindMap.set('file', stored);
-  }
-
+  const uploadedKeys: string[] = [];
+  let removedKeys: string[] = [];
   try {
+    if (file) {
+      const stored = await uploadFile(file, UPLOAD_FOLDER, mindMap.title);
+      uploadedKeys.push(stored.storageKey);
+      mindMap.set('file', stored);
+    }
+    const change = await applyAttachmentChanges({
+      existing: mindMap.toObject().attachments ?? [],
+      input: { attachmentLabels, attachmentsKeep },
+      newFiles: attachmentFiles,
+      folder: UPLOAD_FOLDER,
+      resourceTitle: mindMap.title,
+      uploadedKeys,
+    });
+    if (change.attachments) mindMap.set('attachments', change.attachments);
+    removedKeys = change.removedKeys;
     await mindMap.save();
   } catch (error) {
-    await cleanupKey(newKey);
+    await Promise.all(uploadedKeys.map(cleanupKey));
     throw error;
   }
-  if (newKey) await cleanupKey(oldKey);
+
+  // Saved: now drop the files that were replaced or removed.
+  await Promise.all([...(file ? [oldKey] : []), ...removedKeys].map(cleanupKey));
   return getAdminMindMap(id);
 };
 
@@ -249,12 +292,12 @@ export const updateMindMapStatus = async (
 export const deleteMindMap = async (id: string) => {
   const mindMap = await MindMap.findByIdAndDelete(id);
   if (!mindMap) throw notFound('Mind map');
-  await cleanupKey(mindMap.file?.storageKey);
+  await Promise.all(storageKeysOf(mindMap).map(cleanupKey));
 };
 
 export const bulkDeleteMindMaps = async (ids: string[]) => {
-  const docs = await MindMap.find({ _id: { $in: ids } }).select('file.storageKey');
+  const docs = await MindMap.find({ _id: { $in: ids } }).select('file.storageKey attachments.file.storageKey');
   const result = await MindMap.deleteMany({ _id: { $in: ids } });
-  await Promise.all(docs.map((d) => cleanupKey(d.file?.storageKey)));
+  await Promise.all(docs.flatMap(storageKeysOf).map(cleanupKey));
   return { deletedCount: result.deletedCount ?? 0 };
 };

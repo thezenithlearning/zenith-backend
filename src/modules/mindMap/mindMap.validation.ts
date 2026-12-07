@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PUBLISH_STATUSES, publishInputShape } from '../../utils/publishing.js';
+import { attachmentInputShape } from '../../utils/resourceAttachments.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -41,6 +42,7 @@ export const createMindMapSchema = z.object({
   seoTitle: z.string().trim().max(200).default(''),
   seoDescription: z.string().trim().max(400).default(''),
   ...publishInputShape,
+  ...attachmentInputShape,
 });
 
 export const updateMindMapSchema = z.object({
@@ -54,6 +56,7 @@ export const updateMindMapSchema = z.object({
   seoDescription: z.string().trim().max(400).optional(),
   status: z.enum(PUBLISH_STATUSES).optional(),
   publishAt: publishInputShape.publishAt,
+  ...attachmentInputShape,
 });
 
 export const statusSchema = z.object({

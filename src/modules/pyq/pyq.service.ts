@@ -5,6 +5,11 @@ import { AppError } from '../../errors/AppError.js';
 import { deleteFile, uploadFile } from '../../utils/fileUpload.js';
 import { logger } from '../../config/logger.js';
 import {
+  ATTACHMENT_PUBLIC_FIELDS,
+  applyAttachmentChanges,
+  toAttachmentAccess,
+} from '../../utils/resourceAttachments.js';
+import {
   assertCategoryExists,
   escapeRegex,
   liveFilter,
@@ -32,8 +37,7 @@ interface ListParams {
 
 // Public payloads must never expose the PDF location – it is only released by
 // `requestAccess` after the visitor has submitted the lead form.
-const PUBLIC_SELECT =
-  'title slug description category examName year keywords seoTitle seoDescription accessCount publishedAt publishAt createdAt pdf.size pdf.pages';
+const PUBLIC_SELECT = `title slug description category examName year keywords seoTitle seoDescription accessCount publishedAt publishAt createdAt pdf.size pdf.pages ${ATTACHMENT_PUBLIC_FIELDS}`;
 
 const assertPdf = (file: Express.Multer.File): void => {
   const looksLikePdf = file.buffer?.subarray(0, 5).toString('latin1') === '%PDF-';
@@ -50,6 +54,12 @@ const cleanupKey = async (storageKey?: string): Promise<void> => {
     logger.warn({ err: error, storageKey }, 'Failed to delete stored PYQ file');
   }
 };
+
+/** Every stored file of a PYQ: the paper and its additional files. */
+const storageKeysOf = (pyq: { pdf?: { storageKey?: string }; attachments?: { file?: { storageKey?: string } }[] }) =>
+  [pyq.pdf?.storageKey, ...(pyq.attachments ?? []).map((a) => a.file?.storageKey)].filter(
+    (key): key is string => Boolean(key),
+  );
 
 const buildFilter = async (params: ListParams, publicOnly: boolean) => {
   const and: Record<string, unknown>[] = [];
@@ -140,6 +150,7 @@ export const requestAccess = async (id: string, input: AccessInput) => {
       mimeType: pyq.pdf.mimeType,
       size: pyq.pdf.size,
     },
+    attachments: toAttachmentAccess(pyq.attachments),
   };
 };
 
@@ -179,51 +190,83 @@ export const getAdminPyq = async (id: string) => {
   return withPublishView(pyq);
 };
 
-export const createPyq = async (input: CreatePyqInput, file?: Express.Multer.File) => {
+export const createPyq = async (
+  input: CreatePyqInput,
+  file?: Express.Multer.File,
+  attachmentFiles: Express.Multer.File[] = [],
+) => {
   if (!file) throw new AppError('Upload the PYQ PDF file', 400, 'VALIDATION_ERROR');
   assertPdf(file);
   await assertCategoryExists(input.category);
 
-  const { status, publishAt, slug, ...rest } = input;
+  const { status, publishAt, slug, attachmentLabels, attachmentsKeep, ...rest } = input;
   const publishing = resolvePublishing({ status, publishAt });
   const finalSlug = await resolveSlug(slug, rest.title);
 
-  const pdf = await uploadFile(file, 'pyq', rest.title);
+  // Everything uploaded during this request, removed again if anything fails.
+  const uploadedKeys: string[] = [];
   try {
-    const pyq = await Pyq.create({ ...rest, slug: finalSlug, pdf, ...publishing });
+    const pdf = await uploadFile(file, 'pyq', rest.title);
+    uploadedKeys.push(pdf.storageKey);
+    const { attachments = [] } = await applyAttachmentChanges({
+      existing: [],
+      input: { attachmentLabels, attachmentsKeep },
+      newFiles: attachmentFiles,
+      folder: 'pyq',
+      resourceTitle: rest.title,
+      uploadedKeys,
+    });
+    const pyq = await Pyq.create({ ...rest, slug: finalSlug, pdf, attachments, ...publishing });
     return await getAdminPyq(String(pyq._id));
   } catch (error) {
-    await cleanupKey(pdf.storageKey);
+    await Promise.all(uploadedKeys.map(cleanupKey));
     throw error;
   }
 };
 
-export const updatePyq = async (id: string, input: UpdatePyqInput, file?: Express.Multer.File) => {
+export const updatePyq = async (
+  id: string,
+  input: UpdatePyqInput,
+  file?: Express.Multer.File,
+  attachmentFiles: Express.Multer.File[] = [],
+) => {
   const pyq = await Pyq.findById(id);
   if (!pyq) throw notFound('PYQ');
   if (input.category) await assertCategoryExists(input.category);
   if (file) assertPdf(file);
 
-  const { status, publishAt, slug, ...rest } = input;
+  const { status, publishAt, slug, attachmentLabels, attachmentsKeep, ...rest } = input;
   if (slug && slug !== pyq.slug) pyq.slug = await resolveSlug(slug, pyq.title, id);
   pyq.set(rest);
   if (status) pyq.set(resolvePublishing({ status, publishAt }, pyq.toObject()));
 
   const oldKey = pyq.pdf.storageKey;
-  let newKey: string | undefined;
-  if (file) {
-    const pdf = await uploadFile(file, 'pyq', pyq.title);
-    newKey = pdf.storageKey;
-    pyq.set('pdf', pdf);
-  }
-
+  const uploadedKeys: string[] = [];
+  let removedKeys: string[] = [];
   try {
+    if (file) {
+      const pdf = await uploadFile(file, 'pyq', pyq.title);
+      uploadedKeys.push(pdf.storageKey);
+      pyq.set('pdf', pdf);
+    }
+    const change = await applyAttachmentChanges({
+      existing: pyq.toObject().attachments ?? [],
+      input: { attachmentLabels, attachmentsKeep },
+      newFiles: attachmentFiles,
+      folder: 'pyq',
+      resourceTitle: pyq.title,
+      uploadedKeys,
+    });
+    if (change.attachments) pyq.set('attachments', change.attachments);
+    removedKeys = change.removedKeys;
     await pyq.save();
   } catch (error) {
-    await cleanupKey(newKey);
+    await Promise.all(uploadedKeys.map(cleanupKey));
     throw error;
   }
-  if (newKey) await cleanupKey(oldKey);
+
+  // Saved: now drop the files that were replaced or removed.
+  await Promise.all([...(file ? [oldKey] : []), ...removedKeys].map(cleanupKey));
   return getAdminPyq(id);
 };
 
@@ -241,12 +284,12 @@ export const updatePyqStatus = async (
 export const deletePyq = async (id: string) => {
   const pyq = await Pyq.findByIdAndDelete(id);
   if (!pyq) throw notFound('PYQ');
-  await cleanupKey(pyq.pdf?.storageKey);
+  await Promise.all(storageKeysOf(pyq).map(cleanupKey));
 };
 
 export const bulkDeletePyqs = async (ids: string[]) => {
-  const docs = await Pyq.find({ _id: { $in: ids } }).select('pdf.storageKey');
+  const docs = await Pyq.find({ _id: { $in: ids } }).select('pdf.storageKey attachments.file.storageKey');
   const result = await Pyq.deleteMany({ _id: { $in: ids } });
-  await Promise.all(docs.map((d) => cleanupKey(d.pdf?.storageKey)));
+  await Promise.all(docs.flatMap(storageKeysOf).map(cleanupKey));
   return { deletedCount: result.deletedCount ?? 0 };
 };

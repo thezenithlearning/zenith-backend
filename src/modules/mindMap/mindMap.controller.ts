@@ -40,14 +40,22 @@ export const getAdminById = async (req: Request, res: Response) => {
   res.json({ success: true, data: await service.getAdminMindMap(id) });
 };
 
+/** Files from multer `.fields()`: the main `file` and any `attachments`. */
+const uploads = (req: Request) => {
+  const files = (req.files ?? {}) as Record<string, Express.Multer.File[] | undefined>;
+  return { file: files.file?.[0], attachments: files.attachments ?? [] };
+};
+
 export const create = async (req: Request, res: Response) => {
-  const data = await service.createMindMap(createMindMapSchema.parse(req.body), req.file);
+  const { file, attachments } = uploads(req);
+  const data = await service.createMindMap(createMindMapSchema.parse(req.body), file, attachments);
   res.status(201).json({ success: true, message: 'Mind map created successfully', data });
 };
 
 export const update = async (req: Request, res: Response) => {
   const { id } = idParamSchema.parse(req.params);
-  const data = await service.updateMindMap(id, updateMindMapSchema.parse(req.body), req.file);
+  const { file, attachments } = uploads(req);
+  const data = await service.updateMindMap(id, updateMindMapSchema.parse(req.body), file, attachments);
   res.json({ success: true, message: 'Mind map updated successfully', data });
 };
 

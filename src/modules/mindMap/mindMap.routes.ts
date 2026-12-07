@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import { authorize, protect } from '../../middlewares/auth.middleware.js';
 import { AppError } from '../../errors/AppError.js';
+import { ATTACHMENT_TYPES_LABEL, MAX_ATTACHMENTS, isAllowedAttachment } from '../../utils/resourceAttachments.js';
 import * as c from './mindMap.controller.js';
 
 const router = Router();
@@ -18,11 +19,21 @@ const ALLOWED: Record<string, string[]> = {
   'application/pdf': ['.pdf'],
 };
 
-// Image or PDF, in-memory intake (validated again by magic bytes in the service).
+// Image or PDF, in-memory intake (validated again by magic bytes in the service):
+//   file         the mind map itself
+//   attachments  extra files (notes, practice sheet…)
 const fileUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_MIND_MAP_MB * 1024 * 1024, files: 1 },
+  limits: { fileSize: MAX_MIND_MAP_MB * 1024 * 1024, files: 1 + MAX_ATTACHMENTS },
   fileFilter: (_req, file, cb) => {
+    if (file.fieldname === 'attachments') {
+      if (!isAllowedAttachment(file)) {
+        cb(new AppError(`Additional files must be ${ATTACHMENT_TYPES_LABEL} files`, 400, 'BAD_REQUEST'));
+        return;
+      }
+      cb(null, true);
+      return;
+    }
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED[file.mimetype]?.includes(ext)) {
       cb(new AppError('Mind maps must be PNG, JPG, WEBP or PDF files', 400, 'BAD_REQUEST'));
@@ -30,7 +41,10 @@ const fileUpload = multer({
     }
     cb(null, true);
   },
-}).single('file');
+}).fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'attachments', maxCount: MAX_ATTACHMENTS },
+]);
 
 // Access requests create leads – throttle to blunt scripted spam. Visitors with
 // a resource pass open several files in a row, hence the higher ceiling.

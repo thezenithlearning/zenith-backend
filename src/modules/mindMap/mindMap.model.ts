@@ -1,6 +1,7 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 import type { IUploadedFile } from '../../types/uploaded-file.type.js';
 import { publishSchemaFields, type PublishStatus } from '../../utils/publishing.js';
+import { ResourceAttachmentSchema, type IResourceAttachment } from '../../utils/resourceAttachments.js';
 
 export interface IMindMap extends Document {
   title: string;
@@ -11,6 +12,8 @@ export interface IMindMap extends Document {
   topic: string;
   /** The mind map itself: an image (PNG/JPG/WEBP) or a PDF. */
   file: IUploadedFile;
+  /** Extra files: notes, practice sheet, answers… */
+  attachments: IResourceAttachment[];
   keywords: string[];
   seoTitle: string;
   seoDescription: string;
@@ -52,6 +55,7 @@ const MindMapSchema = new Schema<IMindMap>(
     },
     topic: { type: String, default: '', trim: true, maxlength: 150 },
     file: { type: FileSchema, required: true },
+    attachments: { type: [ResourceAttachmentSchema], default: [] },
     keywords: { type: [String], default: [] },
     seoTitle: { type: String, default: '', trim: true, maxlength: 200 },
     seoDescription: { type: String, default: '', trim: true, maxlength: 400 },
