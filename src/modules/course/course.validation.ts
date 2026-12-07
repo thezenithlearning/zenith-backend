@@ -275,6 +275,8 @@ const courseBodySchema = z.object({
     .min(0)
     .optional(),
 
+  showFreePrice: optionalBoolean,
+
   currency: optionalString.transform(
     (value) => value?.toUpperCase(),
   ),
@@ -356,6 +358,8 @@ export const createCourseInputSchema =
     price: data.price ?? 0,
     discountedPrice:
       data.discountedPrice ?? 0,
+
+    showFreePrice: data.showFreePrice ?? true,
 
     currency: data.currency ?? 'INR',
     purchaseUrl: data.purchaseUrl ?? '',

@@ -348,6 +348,15 @@ const CourseSchema = new Schema<ICourse>(
       min: 0,
     },
 
+    /**
+     * When the course has no price (empty or 0): true shows "Free",
+     * false hides the price entirely.
+     */
+    showFreePrice: {
+      type: Boolean,
+      default: true,
+    },
+
     currency: {
       type: String,
       default: 'INR',
