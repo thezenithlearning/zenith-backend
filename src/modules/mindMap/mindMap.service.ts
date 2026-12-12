@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { MindMap } from './mindMap.model.js';
 import type { AccessInput, CreateMindMapInput, UpdateMindMapInput } from './mindMap.validation.js';
 import { resolveResourceAccess } from '../../utils/resourceAccess.js';
@@ -160,6 +161,52 @@ export const requestAccess = async (id: string, input: AccessInput) => {
     },
     attachments: toAttachmentAccess(mindMap.attachments),
   };
+};
+
+// ─── free read-only preview ────────────────────────────────────────────────────
+
+/** Longest side of the preview image: sharp enough to read, smaller than the original. */
+const PREVIEW_MAX_PX = 2400;
+const PREVIEW_CACHE_SIZE = 30;
+const previewCache = new Map<string, { body: Buffer; contentType: string }>();
+
+/**
+ * The mind map for reading on its page, without the lead form. Images are
+ * re-encoded to a resized WebP, so the original file and its location are only
+ * released by `requestAccess` (download).
+ */
+export const getPreview = async (id: string) => {
+  const mindMap = await MindMap.findOne({ _id: id, ...liveFilter() })
+    .select('file.url file.mimeType file.storageKey')
+    .lean();
+  if (!mindMap?.file?.url) throw notFound('Mind map');
+
+  const cacheKey = `${id}:${mindMap.file.storageKey}`;
+  const cached = previewCache.get(cacheKey);
+  if (cached) return cached;
+
+  const res = await fetch(mindMap.file.url);
+  if (!res.ok) {
+    logger.warn({ status: res.status, id }, 'Mind map preview: could not read the stored file');
+    throw new AppError('The preview is not available right now', 502, 'INTERNAL');
+  }
+  const original = Buffer.from(await res.arrayBuffer());
+
+  const preview =
+    mindMap.file.mimeType === 'application/pdf'
+      ? { body: original, contentType: 'application/pdf' }
+      : {
+          body: await sharp(original)
+            .rotate()
+            .resize({ width: PREVIEW_MAX_PX, height: PREVIEW_MAX_PX, fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 85 })
+            .toBuffer(),
+          contentType: 'image/webp',
+        };
+
+  previewCache.set(cacheKey, preview);
+  if (previewCache.size > PREVIEW_CACHE_SIZE) previewCache.delete(previewCache.keys().next().value as string);
+  return preview;
 };
 
 // ─── admin ────────────────────────────────────────────────────────────────────

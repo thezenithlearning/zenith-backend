@@ -62,9 +62,18 @@ const accessLimiter = rateLimit({
   },
 });
 
+// Previews are free but heavy (image resize); keep scrapers in check.
+const previewLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Public
 router.get('/', c.listPublic);
 router.get('/slug/:slug', c.getPublicBySlug);
+router.get('/:id/preview', previewLimiter, c.preview);
 router.post('/:id/access', accessLimiter, c.access);
 
 // Admin

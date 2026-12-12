@@ -30,6 +30,19 @@ export const access = async (req: Request, res: Response) => {
   res.status(201).json({ success: true, message: 'Access granted', data });
 };
 
+/** Read-only preview for the mind map page: no lead form, no original file. */
+export const preview = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { body, contentType } = await service.getPreview(id);
+  res.set({
+    'Content-Type': contentType,
+    'Content-Disposition': 'inline',
+    'Cache-Control': 'public, max-age=600',
+    'X-Robots-Tag': 'noindex',
+  });
+  res.send(body);
+};
+
 export const listAdmin = async (req: Request, res: Response) => {
   const result = await service.listAdminMindMaps(adminListSchema.parse(req.query));
   res.json({ success: true, data: result.mindMaps, pagination: result.pagination, stats: result.stats });
