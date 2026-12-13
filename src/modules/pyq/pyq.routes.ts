@@ -54,9 +54,19 @@ const accessLimiter = rateLimit({
   },
 });
 
+// Previews and downloads are free but stream whole files; keep scrapers in check.
+const fileLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Public
 router.get('/', c.listPublic);
 router.get('/slug/:slug', c.getPublicBySlug);
+router.get('/:id/preview', fileLimiter, c.preview);
+router.get('/:id/download', fileLimiter, c.download);
 router.post('/:id/access', accessLimiter, c.access);
 
 // Admin

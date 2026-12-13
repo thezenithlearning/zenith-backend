@@ -1,11 +1,13 @@
 import type { Request, Response } from 'express';
 import * as service from './pyq.service.js';
+import { streamFile } from '../../utils/filePreview.js';
 import { parseResourceAccess } from '../../utils/resourceAccess.js';
 import {
   adminListSchema,
   bulkDeleteSchema,
   createPyqSchema,
   idParamSchema,
+  fileQuerySchema,
   publicListSchema,
   slugParamSchema,
   statusSchema,
@@ -28,6 +30,22 @@ export const access = async (req: Request, res: Response) => {
   const { id } = idParamSchema.parse(req.params);
   const data = await service.requestAccess(id, parseResourceAccess(req.body));
   res.status(201).json({ success: true, message: 'Access granted', data });
+};
+
+/** The paper (or an additional file) for reading on its page. */
+export const preview = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { attachment } = fileQuerySchema.parse(req.query);
+  await streamFile(await service.getPublicFile(id, attachment), res);
+};
+
+/** The same file, saved to the visitor's device. Free, no lead form. */
+export const download = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { attachment } = fileQuerySchema.parse(req.query);
+  const file = await service.getPublicFile(id, attachment);
+  await streamFile(file, res, file.name);
+  if (req.method === 'GET' && res.writableFinished) await service.recordDownload(id);
 };
 
 export const listAdmin = async (req: Request, res: Response) => {

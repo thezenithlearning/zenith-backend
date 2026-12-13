@@ -35,8 +35,8 @@ interface ListParams {
   status?: PublishStatus;
 }
 
-// Public payloads must never expose the PDF location – it is only released by
-// `requestAccess` after the visitor has submitted the lead form.
+// Public payloads do not expose the PDF location. Reading and downloading are
+// free, without a lead form, and go through `getPublicFile`.
 const PUBLIC_SELECT = `title slug description category examName year keywords seoTitle seoDescription accessCount publishedAt publishAt createdAt pdf.size pdf.pages ${ATTACHMENT_PUBLIC_FIELDS}`;
 
 const assertPdf = (file: Express.Multer.File): void => {
@@ -123,7 +123,10 @@ export const getPublicPyqBySlug = async (slug: string) => {
   return pyq;
 };
 
-/** Captures the lead (or checks the visitor's resource pass), then releases the PDF location. */
+/**
+ * Lead-form unlock. The website no longer asks for it on PYQs; kept for pages
+ * still running the previous frontend.
+ */
 export const requestAccess = async (id: string, input: AccessInput) => {
   const pyq = await Pyq.findOne({ _id: id, ...liveFilter() }).populate<{
     category: { name: string };
@@ -152,6 +155,28 @@ export const requestAccess = async (id: string, input: AccessInput) => {
     },
     attachments: toAttachmentAccess(pyq.attachments),
   };
+};
+
+/** A stored file of a live paper: the paper itself, or one of its additional files. */
+export const getPublicFile = async (id: string, attachmentId?: string) => {
+  const pyq = await Pyq.findOne({ _id: id, ...liveFilter() })
+    .select('title pdf.storageKey pdf.mimeType pdf.originalName attachments')
+    .lean();
+  if (!pyq) throw notFound('PYQ');
+  const file = attachmentId
+    ? pyq.attachments?.find((a) => String(a._id) === attachmentId)?.file
+    : pyq.pdf;
+  if (!file?.storageKey) throw notFound('File');
+  return {
+    storageKey: file.storageKey,
+    mimeType: file.mimeType,
+    name: file.originalName || `${pyq.title}.pdf`,
+  };
+};
+
+/** Counts a download for the dashboard. */
+export const recordDownload = async (id: string): Promise<void> => {
+  await Pyq.updateOne({ _id: id }, { $inc: { accessCount: 1 } });
 };
 
 // ─── admin ────────────────────────────────────────────────────────────────────
