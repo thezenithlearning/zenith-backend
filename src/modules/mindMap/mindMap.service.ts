@@ -5,6 +5,7 @@ import { resolveResourceAccess } from '../../utils/resourceAccess.js';
 import { AppError } from '../../errors/AppError.js';
 import { deleteFile, uploadFile } from '../../utils/fileUpload.js';
 import { logger } from '../../config/logger.js';
+import { resolveAssetUrl } from '../../utils/asset.js';
 import {
   ATTACHMENT_PUBLIC_FIELDS,
   applyAttachmentChanges,
@@ -36,8 +37,8 @@ interface ListParams {
   status?: PublishStatus;
 }
 
-// Public payloads never expose the file location – it is only released by
-// `requestAccess` after the visitor has filled the lead form.
+// Public payloads do not expose the file location. Viewing and downloading are
+// free, without a lead form, and go through `getPublicFile`.
 const PUBLIC_SELECT = `title slug description category topic keywords seoTitle seoDescription accessCount publishedAt publishAt createdAt file.size file.mimeType file.extension file.pages file.width file.height ${ATTACHMENT_PUBLIC_FIELDS}`;
 
 /** Every stored file of a mind map: the map and its additional files. */
@@ -132,7 +133,10 @@ export const getPublicMindMapBySlug = async (slug: string) => {
   return mindMap;
 };
 
-/** Captures the lead (or checks the visitor's resource pass), then releases the file location. */
+/**
+ * Lead-form unlock. The website no longer asks for it on mind maps; kept for
+ * pages still running the previous frontend.
+ */
 export const requestAccess = async (id: string, input: AccessInput) => {
   const mindMap = await MindMap.findOne({ _id: id, ...liveFilter() }).populate<{
     category: { name: string };
@@ -163,48 +167,50 @@ export const requestAccess = async (id: string, input: AccessInput) => {
   };
 };
 
-// ─── free read-only preview ────────────────────────────────────────────────────
+// ─── free viewing and downloads ────────────────────────────────────────────────
+
+/** A stored file of a live mind map: the map itself, or one of its additional files. */
+export const getPublicFile = async (id: string, attachmentId?: string) => {
+  const mindMap = await MindMap.findOne({ _id: id, ...liveFilter() })
+    .select('title file.storageKey file.mimeType file.originalName attachments')
+    .lean();
+  if (!mindMap) throw notFound('Mind map');
+  const file = attachmentId
+    ? mindMap.attachments?.find((a) => String(a._id) === attachmentId)?.file
+    : mindMap.file;
+  if (!file?.storageKey) throw notFound('File');
+  return { storageKey: file.storageKey, mimeType: file.mimeType, name: file.originalName || mindMap.title };
+};
+
+/** Counts a download for the dashboard. */
+export const recordDownload = async (id: string): Promise<void> => {
+  await MindMap.updateOne({ _id: id }, { $inc: { accessCount: 1 } });
+};
 
 /** Longest side of the preview image: sharp enough to read, smaller than the original. */
 const PREVIEW_MAX_PX = 2400;
 const PREVIEW_CACHE_SIZE = 30;
-const previewCache = new Map<string, { body: Buffer; contentType: string }>();
+const previewCache = new Map<string, Buffer>();
 
-/**
- * The mind map for reading on its page, without the lead form. Images are
- * re-encoded to a resized WebP, so the original file and its location are only
- * released by `requestAccess` (download).
- */
-export const getPreview = async (id: string) => {
-  const mindMap = await MindMap.findOne({ _id: id, ...liveFilter() })
-    .select('file.url file.mimeType file.storageKey')
-    .lean();
-  if (!mindMap?.file?.url) throw notFound('Mind map');
-
-  const cacheKey = `${id}:${mindMap.file.storageKey}`;
-  const cached = previewCache.get(cacheKey);
+/** An image mind map for its page, re-encoded to a resized WebP that loads faster than the original. */
+export const getImagePreview = async (storageKey: string) => {
+  const cached = previewCache.get(storageKey);
   if (cached) return cached;
 
-  const res = await fetch(mindMap.file.url);
+  const res = await fetch(resolveAssetUrl(storageKey));
   if (!res.ok) {
-    logger.warn({ status: res.status, id }, 'Mind map preview: could not read the stored file');
+    logger.warn({ status: res.status, storageKey }, 'Mind map preview: could not read the stored file');
     throw new AppError('The preview is not available right now', 502, 'INTERNAL');
   }
   const original = Buffer.from(await res.arrayBuffer());
 
-  const preview =
-    mindMap.file.mimeType === 'application/pdf'
-      ? { body: original, contentType: 'application/pdf' }
-      : {
-          body: await sharp(original)
-            .rotate()
-            .resize({ width: PREVIEW_MAX_PX, height: PREVIEW_MAX_PX, fit: 'inside', withoutEnlargement: true })
-            .webp({ quality: 85 })
-            .toBuffer(),
-          contentType: 'image/webp',
-        };
+  const preview = await sharp(original)
+    .rotate()
+    .resize({ width: PREVIEW_MAX_PX, height: PREVIEW_MAX_PX, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 85 })
+    .toBuffer();
 
-  previewCache.set(cacheKey, preview);
+  previewCache.set(storageKey, preview);
   if (previewCache.size > PREVIEW_CACHE_SIZE) previewCache.delete(previewCache.keys().next().value as string);
   return preview;
 };

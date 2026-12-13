@@ -1,10 +1,12 @@
 import type { Request, Response } from 'express';
 import * as service from './mindMap.service.js';
+import { streamFile } from '../../utils/filePreview.js';
 import { parseResourceAccess } from '../../utils/resourceAccess.js';
 import {
   adminListSchema,
   bulkDeleteSchema,
   createMindMapSchema,
+  fileQuerySchema,
   idParamSchema,
   publicListSchema,
   slugParamSchema,
@@ -30,17 +32,32 @@ export const access = async (req: Request, res: Response) => {
   res.status(201).json({ success: true, message: 'Access granted', data });
 };
 
-/** Read-only preview for the mind map page: no lead form, no original file. */
+/** The mind map (or an additional file) for viewing on its page. */
 export const preview = async (req: Request, res: Response) => {
   const { id } = idParamSchema.parse(req.params);
-  const { body, contentType } = await service.getPreview(id);
+  const { attachment } = fileQuerySchema.parse(req.query);
+  const file = await service.getPublicFile(id, attachment);
+  if (attachment || !file.mimeType.startsWith('image/')) {
+    await streamFile(file, res);
+    return;
+  }
+  const body = await service.getImagePreview(file.storageKey);
   res.set({
-    'Content-Type': contentType,
+    'Content-Type': 'image/webp',
     'Content-Disposition': 'inline',
     'Cache-Control': 'public, max-age=600',
     'X-Robots-Tag': 'noindex',
   });
   res.send(body);
+};
+
+/** The original file, saved to the visitor's device. Free, no lead form. */
+export const download = async (req: Request, res: Response) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { attachment } = fileQuerySchema.parse(req.query);
+  const file = await service.getPublicFile(id, attachment);
+  await streamFile(file, res, file.name);
+  if (req.method === 'GET' && res.writableFinished) await service.recordDownload(id);
 };
 
 export const listAdmin = async (req: Request, res: Response) => {

@@ -62,8 +62,8 @@ const accessLimiter = rateLimit({
   },
 });
 
-// Previews are free but heavy (image resize); keep scrapers in check.
-const previewLimiter = rateLimit({
+// Previews and downloads are free but heavy (image resize, whole files); keep scrapers in check.
+const fileLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 120,
   standardHeaders: true,
@@ -73,7 +73,8 @@ const previewLimiter = rateLimit({
 // Public
 router.get('/', c.listPublic);
 router.get('/slug/:slug', c.getPublicBySlug);
-router.get('/:id/preview', previewLimiter, c.preview);
+router.get('/:id/preview', fileLimiter, c.preview);
+router.get('/:id/download', fileLimiter, c.download);
 router.post('/:id/access', accessLimiter, c.access);
 
 // Admin

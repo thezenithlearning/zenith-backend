@@ -65,6 +65,8 @@ export const statusSchema = z.object({
 });
 
 export const idParamSchema = z.object({ id: objectId });
+/** `?attachment=<id>` selects an additional file instead of the mind map. */
+export const fileQuerySchema = z.object({ attachment: objectId.optional() });
 export const slugParamSchema = z.object({ slug: z.string().trim().toLowerCase().min(1).max(120) });
 export const bulkDeleteSchema = z.object({ ids: z.array(objectId).min(1).max(200) });
 
